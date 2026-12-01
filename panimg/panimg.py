@@ -1,8 +1,11 @@
 import logging
+import multiprocessing
+import traceback
 from collections import defaultdict
 from collections.abc import Iterable
+from multiprocessing.connection import Connection
 from pathlib import Path
-from typing import DefaultDict
+from typing import DefaultDict, NamedTuple
 
 from panimg_models import PanImg, PanImgFile, PanImgResult, PostProcessorResult
 
@@ -12,6 +15,15 @@ from panimg.post_processors import DEFAULT_POST_PROCESSORS
 from panimg.types import ImageBuilder, PostProcessor
 
 logger = logging.getLogger(__name__)
+
+
+class _ChildProcessException(NamedTuple):
+    exception: Exception
+    formatted_traceback: str
+
+
+class _ChildProcessTraceback(Exception):
+    """The formatted traceback of an exception raised in a child process"""
 
 
 def convert(
@@ -128,6 +140,94 @@ def _convert_directory(
 
 
 def _build_files(
+    *, builder: ImageBuilder, files: set[Path], output_directory: Path
+) -> PanImgResult:
+    """
+    Run an image builder in a separate process
+
+    Image builders call into native libraries that can crash the
+    interpreter (e.g. segfaults in SimpleITK on malformed files).
+    Running them in a child process turns such a crash into file errors
+    rather than terminating the caller.
+
+    A forkserver context is used as forking a multithreaded process is
+    unsafe, and the forkserver preloads panimg so that each child does
+    not pay the import cost. A Pipe is used as Queues and Pools are not
+    available on AWS Lambda due to the lack of /dev/shm.
+    """
+    context = multiprocessing.get_context("forkserver")
+    # Only takes effect when the forkserver is first started
+    context.set_forkserver_preload(["panimg.panimg"])
+    receiver, sender = context.Pipe(duplex=False)
+
+    process = context.Process(
+        target=_build_files_in_child_process,
+        kwargs={
+            "builder": builder,
+            "files": files,
+            "output_directory": Path(output_directory),
+            "connection": sender,
+        },
+    )
+    process.start()
+
+    # Close the parent's copy so that recv raises EOFError if the child dies
+    sender.close()
+
+    try:
+        outcome = receiver.recv()
+    except EOFError:
+        outcome = None
+    finally:
+        receiver.close()
+        process.join()
+
+    if isinstance(outcome, PanImgResult):
+        return outcome
+    elif isinstance(outcome, _ChildProcessException):
+        # Pickling drops __traceback__, so chain the child's formatted one
+        raise outcome.exception from _ChildProcessTraceback(
+            outcome.formatted_traceback
+        )
+    else:
+        builder_name = getattr(builder, "__name__", str(builder))
+        error = (
+            f"{builder_name}: image builder crashed "
+            f"(exit code {process.exitcode})"
+        )
+        logger.error(f"{error} while processing {len(files)} file(s)")
+        return PanImgResult(
+            new_images=set(),
+            new_image_files=set(),
+            consumed_files=set(),
+            file_errors={file: [error] for file in files},
+        )
+
+
+def _build_files_in_child_process(
+    *,
+    builder: ImageBuilder,
+    files: set[Path],
+    output_directory: Path,
+    connection: Connection,
+) -> None:
+    outcome: PanImgResult | _ChildProcessException
+
+    try:
+        outcome = _build_files_in_current_process(
+            builder=builder, files=files, output_directory=output_directory
+        )
+    except Exception as error:
+        outcome = _ChildProcessException(
+            exception=error,
+            formatted_traceback="".join(traceback.format_exception(error)),
+        )
+
+    connection.send(outcome)
+    connection.close()
+
+
+def _build_files_in_current_process(
     *, builder: ImageBuilder, files: set[Path], output_directory: Path
 ) -> PanImgResult:
     new_images = set()
