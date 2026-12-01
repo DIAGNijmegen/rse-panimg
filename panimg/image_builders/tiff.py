@@ -131,7 +131,7 @@ def _get_voxel_spacing_mm(tags, tag):
         elif resolution_unit == "CENTIMETER":
             return 10 / (resolution[0] / resolution[1])
         raise ValidationError(
-            f"Invalid resolution unit {resolution_unit}" f" in tiff file"
+            f"Invalid resolution unit {resolution_unit} in tiff file"
         )
     except (ZeroDivisionError, TypeError, IndexError) as e:
         raise ValidationError("Invalid resolution in tiff file") from e

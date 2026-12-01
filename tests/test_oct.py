@@ -133,7 +133,7 @@ def test_image_builder_oct_corrupt_file(tmpdir):
     assert result.file_errors == {
         dest: [
             format_error(
-                "Not a valid OCT file " "(supported formats: .fds,.fda,.e2e)"
+                "Not a valid OCT file (supported formats: .fds,.fda,.e2e)"
             )
         ]
     }
