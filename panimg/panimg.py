@@ -191,16 +191,18 @@ def _build_files(
         )
     else:
         builder_name = getattr(builder, "__name__", str(builder))
-        error = (
-            f"{builder_name}: image builder crashed "
-            f"(exit code {process.exitcode})"
+        logger.error(
+            f"{builder_name} crashed (exit code {process.exitcode}) "
+            f"while processing {len(files)} file(s)"
         )
-        logger.error(f"{error} while processing {len(files)} file(s)")
         return PanImgResult(
             new_images=set(),
             new_image_files=set(),
             consumed_files=set(),
-            file_errors={file: [error] for file in files},
+            file_errors={
+                file: [f"{builder_name}: could not process image"]
+                for file in files
+            },
         )
 
 

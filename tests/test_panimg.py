@@ -51,10 +51,7 @@ def test_crashing_builder_is_reported_as_file_error(
     assert result.new_images == set()
     assert result.consumed_files == set()
     assert result.file_errors == {
-        input_file: [
-            "segfaulting_builder: image builder crashed "
-            f"(exit code {-signal.SIGSEGV})"
-        ]
+        input_file: ["segfaulting_builder: could not process image"]
     }
 
 
