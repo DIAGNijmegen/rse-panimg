@@ -347,29 +347,9 @@ def test_error_handling(tmpdir_factory):
     output = {k.name: v for k, v in image_builder_result.file_errors.items()}
 
     assert output == {
-        "Mirax2-Fluorescence-1.mrxs": [
-            "TIFF image builder: Could not convert file to TIFF: "
-            "Mirax2-Fluorescence-1.mrxs",
-            "TIFF image builder: Could not open file with tifffile.",
-            "TIFF image builder: Could not open file with OpenSlide.",
-            "TIFF image builder: Validation error: "
-            "Not a valid tif: Image width could not be determined.",
-        ],
         "CMU-1-40x - 2010-01-12 13.24.05.vms": [
             "TIFF image builder: Could not convert file to TIFF: "
             "CMU-1-40x - 2010-01-12 13.24.05.vms",
-            "TIFF image builder: Could not open file with tifffile.",
-            "TIFF image builder: Could not open file with OpenSlide.",
-            "TIFF image builder: Validation error: "
-            "Not a valid tif: Image width could not be determined.",
-        ],
-        "Data0001.dat": [
-            "TIFF image builder: Could not open file with tifffile.",
-            "TIFF image builder: Could not open file with OpenSlide.",
-            "TIFF image builder: Validation error: "
-            "Not a valid tif: Image width could not be determined.",
-        ],
-        "Index.dat": [
             "TIFF image builder: Could not open file with tifffile.",
             "TIFF image builder: Could not open file with OpenSlide.",
             "TIFF image builder: Validation error: "
@@ -382,12 +362,6 @@ def test_error_handling(tmpdir_factory):
         ],
         "CMU-1-40x - 2010-01-12 13.24.05_map2.jpg": [
             "TIFF image builder: Could not open file with tifffile.",
-            "TIFF image builder: Validation error: "
-            "Not a valid tif: Image width could not be determined.",
-        ],
-        "Slidedat.ini": [
-            "TIFF image builder: Could not open file with tifffile.",
-            "TIFF image builder: Could not open file with OpenSlide.",
             "TIFF image builder: Validation error: "
             "Not a valid tif: Image width could not be determined.",
         ],
@@ -406,12 +380,6 @@ def test_error_handling(tmpdir_factory):
             "TIFF image builder: Validation error: "
             "Not a valid tif: Image width could not be determined.",
         ],
-        "Data0000.dat": [
-            "TIFF image builder: Could not open file with tifffile.",
-            "TIFF image builder: Could not open file with OpenSlide.",
-            "TIFF image builder: Validation error: "
-            "Not a valid tif: Image width could not be determined.",
-        ],
         "CMU-1-40x - 2010-01-12 13.24.05.jpg": [
             "TIFF image builder: Could not open file with tifffile.",
             "TIFF image builder: Validation error: "
@@ -419,12 +387,6 @@ def test_error_handling(tmpdir_factory):
         ],
         "CMU-1-40x - 2010-01-12 13.24.05(1,1).jpg": [
             "TIFF image builder: Could not open file with tifffile.",
-            "TIFF image builder: Validation error: "
-            "Not a valid tif: Image width could not be determined.",
-        ],
-        "Data0002.dat": [
-            "TIFF image builder: Could not open file with tifffile.",
-            "TIFF image builder: Could not open file with OpenSlide.",
             "TIFF image builder: Validation error: "
             "Not a valid tif: Image width could not be determined.",
         ],

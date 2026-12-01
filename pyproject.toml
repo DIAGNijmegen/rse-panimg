@@ -23,7 +23,7 @@ dependencies = [
     "imagecodecs>=2023.3.16",
 ]
 name = "panimg"
-version = "0.18.2"
+version = "0.19.0"
 description = "Conversion of medical images to MHA and TIFF."
 readme = "README.md"
 classifiers = [
@@ -45,6 +45,10 @@ isyntax = [
 panimg = "panimg.cli:cli"
 
 [dependency-groups]
+binary = [
+    "openslide-bin",
+    "pyvips-binary",
+]
 dev = [
     "pytest",
     "pytest-xdist",
