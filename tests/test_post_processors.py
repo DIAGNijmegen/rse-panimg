@@ -13,7 +13,7 @@ from tests import RESOURCE_PATH
 def test_dzi_creation(tmpdir_factory, post_processors):
     filenames = [
         "valid_tiff.tif",
-        "no_dzi.tif",
+        "test_grayscale.jpg",
         "invalid_resolutions_tiff.tif",
     ]
 
