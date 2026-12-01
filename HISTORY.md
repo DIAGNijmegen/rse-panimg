@@ -2,9 +2,9 @@
 
 ## 0.19.0 (2026-12-01)
 
+- Added a `binary` option to include pre-built versions of OpenSlide and VIPS
 - Added support for Python 3.15
 - Removed support for Python 3.10
-- Add a `bin` option to include pre-built versions of OpenSlide and VIPS
 
 ## 0.18.2 (2026-04-20)
 

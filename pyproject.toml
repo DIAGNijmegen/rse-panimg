@@ -45,7 +45,7 @@ isyntax = [
 panimg = "panimg.cli:cli"
 
 [dependency-groups]
-bin = [
+binary = [
     "openslide-bin",
     "pyvips-binary",
 ]
