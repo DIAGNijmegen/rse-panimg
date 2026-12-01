@@ -39,7 +39,7 @@ def test_dzi_creation(tmpdir_factory):
 
 
 def test_no_exception_when_failed(tmpdir_factory, caplog):
-    filename = "no_dzi.tif"
+    filename = "corrupt.png"
 
     temp_file = Path(tmpdir_factory.mktemp("temp") / filename)
     shutil.copy(RESOURCE_PATH / filename, temp_file)
