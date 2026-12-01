@@ -32,6 +32,11 @@ To only convert files in the top level directory, set `recurse_subdirectories` t
 It will try several strategies for loading the contained files, and if an image is found it will output it to the output directory.
 It will return a structure containing information about what images were produced, what images were used to form the new images, image metadata, and any errors from any of the strategies.
 
+Each strategy runs in a separate process, so a crash in a native library (e.g. a segfault in SimpleITK on a malformed file) is reported as an error for the files that strategy was processing, rather than terminating your process.
+Those files are then passed on to the remaining strategies.
+Any custom strategies passed to `convert` must therefore be picklable (i.e. module level functions), and logging configuration is not carried over to the child process.
+As with other `multiprocessing` start methods than `fork`, the main module of your program is imported in the child process, so it must be importable and guard any work with `if __name__ == "__main__":`.
+
 
 **NOTE: Alpha software, do not run this on directories you do not have a backup of.**
 

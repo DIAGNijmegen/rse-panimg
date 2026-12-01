@@ -1,5 +1,9 @@
 # History
 
+## 0.20.0 (UNRELEASED)
+
+- Image builders are run in a separate process so that crashes in native libraries are reported as file errors rather than terminating the calling process
+
 ## 0.19.1 (2026-12-01)
 
 - Added a `binary` option to include pre-built versions of OpenSlide and VIPS
