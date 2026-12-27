@@ -62,6 +62,44 @@ def test_validate_dicom_files():
             ]
 
 
+@pytest.mark.parametrize(
+    "orientations, valid",
+    [
+        ([None, None], True),
+        ([(1, 0, 0, 0, 1, 0), (1, 1e-7, 0, -1e-7, 1, 0)], True),
+        ([(1, 0, 0, 0, 1, 0), (1, 0, 0, 0, 0, -1)], False),
+        # A rotation in the image plane leaves the slice normal unchanged.
+        ([(1, 0, 0, 0, 1, 0), (0, 1, 0, -1, 0, 0)], False),
+    ],
+)
+def test_single_frame_orientations(orientations, valid):
+    headers = []
+    for index, orientation in enumerate(orientations):
+        data = pydicom.Dataset()
+        data.SOPClassUID = pydicom.uid.CTImageStorage
+        if orientation is not None:
+            data.ImageOrientationPatient = list(orientation)
+        headers.append({"file": Path(f"{index}.dcm"), "data": data})
+
+    files = {header["file"] for header in headers}
+    errors = defaultdict(list)
+    with mock.patch(
+        "panimg.image_builders.dicom.get_dicom_headers_by_study",
+        return_value={"study": {"headers": headers, "name": "series"}},
+    ):
+        studies = _find_valid_dicom_files(files, errors)
+
+    if valid:
+        assert len(studies) == 1
+        assert not errors
+    else:
+        assert not studies
+        assert errors == {
+            file: [format_error("Inconsistent ImageOrientationPatient")]
+            for file in files
+        }
+
+
 def test_image_builder_dicom_single_slice(tmpdir):
     files = {DICOM_DIR / "1.dcm"}
     result = _build_files(

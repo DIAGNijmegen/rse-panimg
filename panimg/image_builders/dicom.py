@@ -438,6 +438,28 @@ def get_dicom_headers_by_study(
     return studies
 
 
+def _has_consistent_orientations(headers) -> bool:
+    # A single direction matrix is used for the whole volume. Check both
+    # direction cosines, including in-plane rotations, in any file order.
+    orientations = [
+        header["data"].ImageOrientationPatient
+        for header in headers
+        if "ImageOrientationPatient" in header["data"]
+    ]
+    if len(orientations) < 2:
+        return True
+
+    try:
+        values = np.asarray(orientations, dtype=float)
+    except (TypeError, ValueError):
+        return False
+
+    # Allow rounding of the six decimal string components.
+    return values.shape == (len(orientations), 6) and bool(
+        np.all(np.ptp(values, axis=0) <= 1e-5)
+    )
+
+
 def _find_valid_dicom_files(
     files: set[Path], file_errors: DefaultDict[Path, list[str]]
 ) -> list[DicomDataset]:
@@ -456,7 +478,8 @@ def _find_valid_dicom_files(
     -------
     A list of `DicomDataset` instances
 
-    Any study with an inconsistent amount of slices per time point is discarded.
+    Discard studies with inconsistent slice counts per time point or
+    conflicting orientations across single-frame files.
     """
     studies = get_dicom_headers_by_study(files=files, file_errors=file_errors)
     result = []
@@ -487,39 +510,30 @@ def _find_valid_dicom_files(
             )
         n_slices = n_files * n_slices_per_file
 
+        error = None
         if "1.2.840.10008.5.1.4.1.1.77.1.6" in sop_class_uids:
+            error = "WSI-DICOM not supported by DICOM builder"
+        elif n_slices_per_file == 1 and not _has_consistent_orientations(
+            headers
+        ):
+            error = "Inconsistent ImageOrientationPatient"
+        elif n_time >= 2 and n_files % n_time:
+            error = "Number of slices per time point differs"
+
+        if error:
             for d in headers:
-                file_errors[d["file"]].append(
-                    format_error("WSI-DICOM not supported by DICOM builder")
-                )
-        elif n_time < 2:
-            # Not a 4d dicom file
-            result.append(
-                DicomDataset(
-                    name=set_name,
-                    headers=headers,
-                    n_time=None,
-                    n_slices=n_slices,
-                    n_slices_per_file=n_slices_per_file,
-                )
+                file_errors[d["file"]].append(format_error(error))
+            continue
+
+        result.append(
+            DicomDataset(
+                name=set_name,
+                headers=headers,
+                n_time=n_time if n_time >= 2 else None,
+                n_slices=n_slices // (n_time or 1),
+                n_slices_per_file=n_slices_per_file,
             )
-        elif len(headers) % n_time > 0:
-            # Invalid 4d dicom file
-            for d in headers:
-                file_errors[d["file"]].append(
-                    format_error("Number of slices per time point differs")
-                )
-        else:
-            # Valid 4d dicom file
-            result.append(
-                DicomDataset(
-                    name=set_name,
-                    headers=headers,
-                    n_time=n_time,
-                    n_slices=n_slices // n_time,
-                    n_slices_per_file=n_slices_per_file,
-                )
-            )
+        )
 
     del studies
     return result
